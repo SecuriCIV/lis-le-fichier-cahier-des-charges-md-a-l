@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --poh-primary: #ff477e;
+  --poh-secondary: #06d6a0;
+  --poh-accent: #ffd166;
+  --poh-blue: #118ab2;
+  --poh-purple: #7209b7;
+}
+
+@theme {
+  --color-poh-primary: #ff477e;
+  --color-poh-secondary: #06d6a0;
+  --color-poh-accent: #ffd166;
+  --color-poh-blue: #118ab2;
+  --color-poh-purple: #7209b7;
+}
+
+body {
+  background: radial-gradient(circle at 20% 20%, #eff6ff 0%, #fdf2f8 50%, #f0fdf4 100%);
+  color: var(--foreground);
+  min-height: 100vh;
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Animations de flottement des bulles de matières */
+@keyframes bubbleFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1.5deg);
+  }
+}
+
+@keyframes bubbleFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.02);
+  }
+}
+
+@keyframes bubbleFloatReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(10px) rotate(-1.5deg);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 71, 126, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(255, 71, 126, 0.45);
+  }
+}
+
+.animate-bubble-float {
+  animation: bubbleFloat 4.5s ease-in-out infinite;
+}
+
+.animate-bubble-float-slow {
+  animation: bubbleFloatSlow 6s ease-in-out infinite;
+}
+
+.animate-bubble-reverse {
+  animation: bubbleFloatReverse 5s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+/* Boutons ronds "POHPOH" avec effet 3D relief tactile */
+.btn-round-3d {
+  border-radius: 9999px;
+  font-weight: 700;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15), 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.btn-round-3d:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Bulles avec reflet vitré / glossy */
+.bubble-gloss {
+  position: relative;
+  overflow: hidden;
+}
+
+.bubble-gloss::after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  left: 12%;
+  width: 35%;
+  height: 25%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: rotate(-25deg);
+}

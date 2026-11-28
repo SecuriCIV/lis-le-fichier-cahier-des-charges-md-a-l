@@ -1,0 +1,27 @@
+import type { Metadata } from 'next';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'POHPOH - L\'apprentissage qui pétille !',
+  description: 'Application ludo-éducative avec bulles de matières interactives, quiz et récompenses.',
+  icons: {
+    icon: '/favicon.ico',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="fr" className="h-full antialiased">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+      </head>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+      </body>
+    </html>
+  );
+}
