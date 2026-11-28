@@ -1,11 +1,14 @@
 export interface Profile {
   id: string;
   username: string;
+  email?: string;
   avatar_url?: string;
+  role: 'student' | 'parent';
   grade_level: string; // ex: 'CE1', 'CE2', 'CM1', 'CM2', '6ème'
   stars: number;
   streak_days: number;
   hearts: number;
+  parent_pin?: string;
   created_at: string;
 }
 

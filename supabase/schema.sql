@@ -1,13 +1,17 @@
 -- Schema Supabase pour l'application POHPOH
 
--- 1. Profiles utilisateurs
+-- 1. Profiles utilisateurs (Élèves & Parents)
 CREATE TABLE IF NOT EXISTS profiles (
   id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
   username TEXT NOT NULL,
+  email TEXT,
+  role TEXT DEFAULT 'student' CHECK (role IN ('student', 'parent')),
+  avatar_url TEXT DEFAULT '🦊',
   grade_level TEXT DEFAULT 'CM1',
   stars INTEGER DEFAULT 0,
   streak_days INTEGER DEFAULT 1,
   hearts INTEGER DEFAULT 5,
+  parent_pin TEXT DEFAULT '1234',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 

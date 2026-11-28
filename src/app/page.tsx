@@ -8,34 +8,43 @@ import {
   Flame, 
   Award, 
   CheckCircle2, 
-  ArrowUpRight,
   Database,
-  ExternalLink
+  ShieldCheck,
+  UserCheck,
+  LogOut,
+  Edit3
 } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { SubjectBubble } from '@/components/SubjectBubble';
 import { SubjectModal } from '@/components/SubjectModal';
 import { QuickQuizModal } from '@/components/QuickQuizModal';
+import { AuthModal } from '@/components/AuthModal';
+import { ParentZoneModal } from '@/components/ParentZoneModal';
 import { BottomNav, NavTab } from '@/components/BottomNav';
 import { INITIAL_SUBJECTS } from '@/lib/subjectsData';
 import { Subject, Chapter } from '@/types/database';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { playBubblePop } from '@/lib/soundEffects';
+import { useAuth } from '@/context/AuthContext';
 
 export default function HomePage() {
+  const { profile, role, updateProfile, signOut } = useAuth();
+
   const [subjects, setSubjects] = useState<Subject[]>(INITIAL_SUBJECTS);
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [activeChapter, setActiveChapter] = useState<{ chapter: Chapter; subject: Subject } | null>(null);
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
 
-  // État de l'élève
-  const [stars, setStars] = useState(140);
-  const [streak, setStreak] = useState(4);
-  const [hearts, setHearts] = useState(5);
-  const [gradeLevel, setGradeLevel] = useState('CM1');
+  // Modales d'authentification et zone parentale
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isParentZoneOpen, setIsParentZoneOpen] = useState(false);
+
+  // Audio
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Gestion du lancement d'un chapitre
+  const gradeLevel = profile?.grade_level || 'CM1';
+
+  // Lancement d'un chapitre
   const handleStartChapter = (chapter: Chapter, subject: Subject) => {
     setSelectedSubject(null);
     setActiveChapter({ chapter, subject });
@@ -43,7 +52,12 @@ export default function HomePage() {
 
   // Fin du quiz
   const handleQuizComplete = (finalScore: number, starsEarned: number) => {
-    setStars((prev) => prev + starsEarned);
+    // Mise à jour du profil utilisateur connecté
+    if (profile) {
+      updateProfile({
+        stars: (profile.stars || 0) + starsEarned,
+      });
+    }
 
     if (activeChapter) {
       setSubjects((prev) =>
@@ -66,15 +80,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col pb-28">
-      {/* Barre supérieure avec statistiques */}
+      {/* Barre supérieure connectée à l'Auth */}
       <Header
-        stars={stars}
-        streak={streak}
-        hearts={hearts}
         soundEnabled={soundEnabled}
-        gradeLevel={gradeLevel}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        onChangeGrade={(newGrade) => setGradeLevel(newGrade)}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenParentZone={() => setIsParentZoneOpen(true)}
       />
 
       {/* Contenu principal */}
@@ -86,7 +97,9 @@ export default function HomePage() {
               <div className="max-w-xl relative z-10">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-black mb-3">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Bienvenue sur POHPOH • Classe de {gradeLevel}</span>
+                  <span>
+                    Bonjour {profile?.username || 'Champion(ne)'} • Classe de {gradeLevel}
+                  </span>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-black leading-tight">
                   Prêt(e) à faire pétiller tes neurones ?
@@ -113,18 +126,21 @@ export default function HomePage() {
               <div className="absolute -right-8 -bottom-8 w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />
             </section>
 
-            {/* Note Supabase informatif */}
+            {/* Note d'information Supabase */}
             {!isSupabaseConfigured && (
               <div className="mb-8 p-4 rounded-2xl bg-blue-50/80 border border-blue-200/80 text-blue-900 flex items-center justify-between gap-3 text-xs sm:text-sm">
                 <div className="flex items-center gap-2.5">
                   <Database className="w-4 h-4 text-blue-600 shrink-0" />
                   <span>
-                    <strong>Mode local actif :</strong> Supabase est pré-configuré (voir <code>supabase/schema.sql</code> et <code>.env.example</code>).
+                    <strong>Mode Supabase :</strong> Module Auth prêt. Les sessions locales et distantes sont synchronisables (voir <code>.env.example</code>).
                   </span>
                 </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider bg-blue-200/60 text-blue-800 px-2.5 py-1 rounded-md">
-                  Prêt à connecter
-                </span>
+                <button
+                  onClick={() => setIsAuthModalOpen(true)}
+                  className="text-[11px] font-bold uppercase tracking-wider bg-blue-200/80 text-blue-900 px-3 py-1.5 rounded-full hover:bg-blue-300 transition-colors"
+                >
+                  Gérer profil
+                </button>
               </div>
             )}
 
@@ -143,7 +159,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Grille / Nuage organique de Bulles de Matières */}
+            {/* Nuage de Bulles de Matières */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-y-12 gap-x-6 sm:gap-x-10 justify-items-center py-4">
               {subjects.map((subject, index) => (
                 <SubjectBubble
@@ -271,56 +287,76 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* Onglet Profil */}
+        {/* Onglet Profil / Compte */}
         {currentTab === 'profile' && (
           <section className="max-w-md mx-auto py-4">
-            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-lg text-center">
+            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-lg text-center relative">
+              <button
+                onClick={() => setIsAuthModalOpen(true)}
+                title="Modifier mon profil"
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+              >
+                <Edit3 className="w-4 h-4" />
+              </button>
+
               <div className="w-24 h-24 mx-auto rounded-full bg-gradient-to-tr from-pink-400 to-rose-500 p-1 mb-4 shadow-xl shadow-pink-500/20">
                 <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl">
-                  🦊
+                  {profile?.avatar_url || '🦊'}
                 </div>
               </div>
-              <h3 className="text-xl font-black text-slate-800">Petit Renard Malin</h3>
+
+              <h3 className="text-xl font-black text-slate-800">
+                {profile?.username || 'Élève'}
+              </h3>
               <p className="text-xs font-bold text-pink-600 bg-pink-50 px-3 py-1 rounded-full inline-block mt-1">
-                Élève de {gradeLevel}
+                Élève de {gradeLevel} {role === 'parent' ? '• Compte Parent lié' : ''}
               </p>
 
               <div className="grid grid-cols-3 gap-2 my-6 pt-4 border-t border-slate-100">
                 <div className="p-2 rounded-2xl bg-amber-50">
-                  <div className="text-lg font-black text-amber-700">{stars}</div>
+                  <div className="text-lg font-black text-amber-700">{profile?.stars ?? 140}</div>
                   <div className="text-[11px] font-bold text-amber-900">Étoiles</div>
                 </div>
                 <div className="p-2 rounded-2xl bg-orange-50">
-                  <div className="text-lg font-black text-orange-700">{streak} jours</div>
+                  <div className="text-lg font-black text-orange-700">{profile?.streak_days ?? 4} j</div>
                   <div className="text-[11px] font-bold text-orange-900">Série</div>
                 </div>
                 <div className="p-2 rounded-2xl bg-rose-50">
-                  <div className="text-lg font-black text-rose-700">{hearts} / 5</div>
+                  <div className="text-lg font-black text-rose-700">{profile?.hearts ?? 5} / 5</div>
                   <div className="text-[11px] font-bold text-rose-900">Vies</div>
                 </div>
               </div>
 
-              <div className="text-left space-y-2">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Changer de niveau de classe
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6ème'].map((g) => (
-                    <button
-                      key={g}
-                      onClick={() => {
-                        if (soundEnabled) playBubblePop(1.1);
-                        setGradeLevel(g);
-                      }}
-                      className={`py-2 rounded-xl text-xs font-bold transition-all ${
-                        gradeLevel === g
-                          ? 'bg-rose-500 text-white shadow-md'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                      }`}
-                    >
-                      {g}
-                    </button>
-                  ))}
+              {/* Raccourci vers Espace Parents */}
+              <div className="space-y-3 pt-2">
+                <button
+                  onClick={() => {
+                    if (soundEnabled) playBubblePop(1.1);
+                    setIsParentZoneOpen(true);
+                  }}
+                  className="w-full py-3 px-4 rounded-2xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                >
+                  <ShieldCheck className="w-4 h-4 text-purple-600" />
+                  <span>Ouvrir l'Espace Parents (Bilan & Réglages)</span>
+                </button>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="flex-1 py-2.5 px-3 rounded-full border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors"
+                  >
+                    Changer de profil
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (soundEnabled) playBubblePop(0.9);
+                      await signOut();
+                    }}
+                    className="py-2.5 px-4 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-1.5 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Quitter</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -328,7 +364,7 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* Modale de la matière sélectionnée */}
+      {/* Modale Matière */}
       <SubjectModal
         subject={selectedSubject}
         soundEnabled={soundEnabled}
@@ -336,13 +372,27 @@ export default function HomePage() {
         onStartChapter={handleStartChapter}
       />
 
-      {/* Modale du Quiz interactif */}
+      {/* Modale Quiz interactif */}
       <QuickQuizModal
         chapter={activeChapter?.chapter || null}
         subject={activeChapter?.subject || null}
         soundEnabled={soundEnabled}
         onClose={() => setActiveChapter(null)}
         onComplete={handleQuizComplete}
+      />
+
+      {/* Modale Authentification Élève / Parent */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        soundEnabled={soundEnabled}
+        onClose={() => setIsAuthModalOpen(false)}
+      />
+
+      {/* Modale Tableau de bord Parent */}
+      <ParentZoneModal
+        isOpen={isParentZoneOpen}
+        soundEnabled={soundEnabled}
+        onClose={() => setIsParentZoneOpen(false)}
       />
 
       {/* Barre de navigation inférieure */}
